@@ -23,6 +23,7 @@ import {
   Info,
   CheckCircle,
   ChevronDown,
+  Download,
   Upload
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -32,6 +33,7 @@ import { apiFetch, formatBytes } from '@/lib/api'
 import { useUpload } from '@/context/UploadContext'
 import { clearAuthSession, getStoredUser, updateStoredUser, type AuthUser } from '@/lib/auth'
 import { getGravatarUrl } from '@/lib/gravatar'
+import { usePwaInstall } from '@/lib/pwa'
 import { cn } from '@/lib/utils'
 
 const menu = [
@@ -42,7 +44,7 @@ const menu = [
   { label: 'Recycle Bin', icon: Trash2, href: '/trash' },
   { label: 'Activity Log', icon: History, href: '/activity' },
   { label: 'Setting', icon: Settings, href: '/settings' },
-  { label: 'API Keys', icon: Braces, href: '/api' },
+  { label: 'API Keys', icon: Braces, href: '/api', adminOnly: true },
 ]
 
 type StorageSummary = {
@@ -153,7 +155,7 @@ function Sidebar({ onNavigate, user, storage, breakdown, onLogout }: { onNavigat
       </div>
 
       <nav className="grid gap-1">
-        {menu.map((item) => item.disabled ? (
+        {menu.filter((item) => !item.adminOnly || user?.role === 'admin').map((item) => item.disabled ? (
           <button key={item.label} type="button" disabled className="inline-flex h-10 cursor-not-allowed items-center gap-2 rounded-xl px-3.5 text-[13px] font-bold text-slate-400 opacity-60">
             <item.icon className="h-4 w-4" />
             {item.label}
@@ -214,7 +216,17 @@ export function DriveLayout() {
   const [storage, setStorage] = useState<StorageSummary | null>(null)
   const [breakdown, setBreakdown] = useState<StorageBreakdown>({ photo: '0', video: '0', document: '0' })
   const [infoOpen, setInfoOpen] = useState(false)
+  const { isInstalled, installApp } = usePwaInstall()
+  const [installHint, setInstallHint] = useState(false)
   const [headerActions, setHeaderActions] = useState<ReactNode>(null)
+
+  async function handleInstallClick() {
+    const result = await installApp()
+    if (result === 'manual') {
+      setInstallHint(true)
+      setTimeout(() => setInstallHint(false), 5000)
+    }
+  }
   const { uploadProgress, setUploadProgress, retryFailedUpload } = useUpload()
   const [uploadProgressCollapsed, setUploadProgressCollapsed] = useState(false)
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -398,18 +410,22 @@ export function DriveLayout() {
           <Sidebar user={user} storage={storage} breakdown={breakdown} onLogout={logout} onNavigate={() => setSidebarOpen(false)} />
         </div>
         <section className="min-w-0 flex-1 p-4 sm:p-6 lg:h-screen lg:overflow-y-auto lg:p-8">
-          <header className="flex w-full min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <header className="flex w-full min-w-0 flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between xl:flex-nowrap">
             <div className="flex items-center justify-between gap-3 lg:hidden">
               <div className="flex min-w-0 items-center gap-3">
                 <Button variant="outline" size="icon" aria-label="Open sidebar" onClick={() => setSidebarOpen(true)}>
                   <Menu className="h-5 w-5" />
                 </Button>
-                <div className="flex min-w-0 items-center gap-2">
-                  <BrandLogo className="h-9 w-9 shrink-0" />
-                  <span className="truncate text-xl font-extrabold tracking-tight">kdrive</span>
+                <div className="flex min-w-0 items-center">
+                  <span className="truncate text-base font-extrabold tracking-tight sm:text-lg">kdrive</span>
                 </div>
               </div>
               <div className="flex gap-2">
+                {!isInstalled ? (
+                  <Button variant="outline" size="icon" aria-label="Install kdrive app" title="Install kdrive App" onClick={handleInstallClick}>
+                    <Download className="h-5 w-5 text-indigo-600" />
+                  </Button>
+                ) : null}
                 <Button variant="outline" size="icon" aria-label="Toggle theme" onClick={toggleTheme}>
                   {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
                 </Button>
@@ -422,7 +438,7 @@ export function DriveLayout() {
                 </div>
               </div>
             </div>
-            <div className="relative w-full min-w-0 flex-1 lg:max-w-sm xl:max-w-xl">
+            <div className="relative w-full min-w-0 flex-1 lg:min-w-[220px] lg:max-w-sm xl:max-w-xl">
               <form onSubmit={searchFiles} className="relative w-full">
                 <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500" />
                 <Input value={searchValue} onChange={(event) => setSearchValue(event.target.value)} placeholder="Search Documents" className="pl-11 pr-12" />
@@ -495,7 +511,13 @@ export function DriveLayout() {
                 {headerActions}
               </div>
             ) : null}
-             <div className="relative hidden flex-wrap gap-2 lg:flex shrink-0">
+             <div className="relative hidden flex-wrap gap-2 lg:flex shrink-0 items-center">
+              {!isInstalled ? (
+                <Button variant="outline" size="sm" onClick={handleInstallClick} title="Install kdrive as an app">
+                  <Download className="h-4 w-4 text-indigo-600" />
+                  Install App
+                </Button>
+              ) : null}
               <Button variant="outline" size="icon" aria-label="Toggle theme" onClick={toggleTheme}>
                 {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
               </Button>
@@ -505,6 +527,11 @@ export function DriveLayout() {
               </Button>
               {infoOpen ? <SystemInfoDropdown storage={storage} /> : null}
             </div>
+            {installHint ? (
+              <div className="fixed right-4 top-16 z-50 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700 shadow-xl">
+                Use your browser&apos;s address bar <b>Install</b> icon (or browser menu → <b>Install kdrive</b>) to install the app.
+              </div>
+            ) : null}
           </header>
           <Outlet context={{ setHeaderActions } satisfies DriveLayoutContext} />
         </section>

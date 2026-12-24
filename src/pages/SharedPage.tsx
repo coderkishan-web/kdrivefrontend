@@ -53,7 +53,7 @@ export function SharedPage() {
     <>
       <PageHeader title="Shared" description="Files and folders shared with members or shared with you." />
       {message ? <p className="mt-5 rounded-xl bg-blue-50 p-3 text-sm text-blue-700">{message}</p> : null}
-      <div className="mt-8 grid gap-4 md:grid-cols-3">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-4 md:grid-cols-3">
         <MetricCard label="Shared Resources" value={String(sentInvites.length + receivedInvites.length)} icon={Users} />
         <MetricCard label="Accepted Members" value={String(acceptedCount)} icon={UserCheck} />
         <MetricCard label="Pending Invites" value={String(pendingCount)} icon={Clock} />

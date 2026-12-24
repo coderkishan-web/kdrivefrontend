@@ -13,7 +13,7 @@ export function ArchivedPage() {
       <Card className="mt-8 border-orange-200 bg-orange-50 p-4 text-sm text-orange-700">
         Archived files stay available and do not count as active workspace clutter.
       </Card>
-      <div className="mt-8 grid gap-4 md:grid-cols-3">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-4 md:grid-cols-3">
         <MetricCard label="Archived Items" value="3" icon={Archive} />
         <MetricCard label="Recoverable" value="3" icon={RotateCcw} />
         <MetricCard label="Storage Saved" value="2.6 MB" icon={Trash2} />

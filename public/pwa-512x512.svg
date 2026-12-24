@@ -1,5 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="9Drive">
-  <rect width="512" height="512" rx="112" fill="#2563eb"/>
-  <path fill="#fff" d="M256 75c74 0 133 56 133 125 0 99-90 172-223 239-18 9-38-11-28-30l58-110c-48-21-74-58-74-99 0-69 60-125 134-125Zm0 67c-35 0-62 25-62 58s27 58 62 58 62-25 62-58-27-58-62-58Z"/>
-  <path fill="#bfdbfe" d="M308 318c-21 12-46 24-76 39l-20 37c70-37 123-76 154-120-15 15-35 28-58 44Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512" fill="none">
+  <defs>
+    <linearGradient id="kdrive-bg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4f46e5" />
+      <stop offset="48%" stop-color="#7c3aed" />
+      <stop offset="100%" stop-color="#06b6d4" />
+    </linearGradient>
+    <linearGradient id="kdrive-k" x1="36" y1="28" x2="96" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="70%" stop-color="#e0f2fe" />
+      <stop offset="100%" stop-color="#a5f3fc" />
+    </linearGradient>
+    <linearGradient id="kdrive-accent" x1="78" y1="22" x2="106" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde047" />
+      <stop offset="100%" stop-color="#34d399" />
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#kdrive-bg)" />
+  <path d="M28 84c-4-16 4-35 20-45 14-9 32-8 44 2" stroke="#ffffff" stroke-opacity="0.22" stroke-width="4" stroke-linecap="round" />
+  <path d="M38 32a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v27.5L78.5 31a6 6 0 0 1 4.6-2.1h6.4c4.9 0 7.6 5.7 4.4 9.5L70.5 65.5l24.2 28.1c3.3 3.8.6 9.7-4.4 9.7h-6.8a6 6 0 0 1-4.6-2.2L54 71.8V97a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6V32Z" fill="url(#kdrive-k)" />
+  <path d="M96 20l2.6 7.4L106 30l-7.4 2.6L96 40l-2.6-7.4L86 30l7.4-2.6L96 20Z" fill="url(#kdrive-accent)" />
 </svg>

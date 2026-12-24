@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent, type FormEvent, type MouseEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { Archive, CheckCircle, ClipboardPaste, Download, FolderInput, FolderPlus, LayoutGrid, List, RefreshCw, Star, Trash2, Upload, X } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Archive, CheckCircle, ClipboardPaste, Download, FolderInput, FolderPlus, HardDrive, LayoutGrid, List, RefreshCw, Star, Trash2, Upload, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { DummyModal } from '@/components/drive/DummyModal'
@@ -136,6 +136,7 @@ export function AllFilesPage() {
   const { setHeaderActions } = useDriveLayoutActions()
   const [connectedAccounts, setConnectedAccounts] = useState<ConnectedAccount[]>([])
   const [selectedTargetAccountId, setSelectedTargetAccountId] = useState('')
+  const [storageSummary, setStorageSummary] = useState<{ totalBytes: string; usedBytes: string; availableBytes: string; accounts: { id: string }[] } | null>(null)
 
   function changeFolderSize(scale: FolderSizeScale) {
     setFolderSizeScale(scale)
@@ -208,15 +209,21 @@ export function AllFilesPage() {
   }, [activeFolderId, searchQuery])
 
   useEffect(() => {
-    async function loadConnectedAccounts() {
+    async function loadStorageInfo() {
       try {
-        const data = await apiFetch<{ accounts: ConnectedAccount[] }>('/connected-accounts')
-        setConnectedAccounts(data.accounts || [])
+        const [accData, sumData] = await Promise.all([
+          apiFetch<{ accounts: ConnectedAccount[] }>('/connected-accounts'),
+          apiFetch<{ totalBytes: string; usedBytes: string; availableBytes: string; accounts: { id: string }[] }>('/storage/summary'),
+        ])
+        setConnectedAccounts(accData.accounts || [])
+        setStorageSummary(sumData)
       } catch (error) {
-        console.error('Failed to load connected accounts:', error)
+        console.error('Failed to load storage summary:', error)
       }
     }
-    loadConnectedAccounts()
+    loadStorageInfo()
+    window.addEventListener('9drive:storage-changed', loadStorageInfo)
+    return () => window.removeEventListener('9drive:storage-changed', loadStorageInfo)
   }, [])
 
   useEffect(() => {
@@ -629,16 +636,16 @@ export function AllFilesPage() {
   useEffect(() => {
     const sizeLabels: FolderSizeScale[] = ['xs', 'sm', 'md', 'lg']
     setHeaderActions(
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
         {/* Folder size scale picker */}
-        <div className="hidden sm:flex items-center gap-0.5 rounded-xl border border-slate-200 bg-slate-50 p-0.5">
+        <div className="flex items-center gap-0.5 rounded-xl border border-slate-200 bg-slate-50 p-0.5">
           {sizeLabels.map((s) => (
             <button
               key={s}
               type="button"
               onClick={() => changeFolderSize(s)}
               className={[
-                'rounded-lg px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide transition-all border border-transparent',
+                'rounded-lg px-2 py-1 text-[11px] font-bold uppercase tracking-wide transition-all border border-transparent sm:px-2.5',
                 folderSizeScale === s
                   ? sizeActiveClasses[s]
                   : 'text-slate-400 hover:text-slate-600',
@@ -689,16 +696,71 @@ export function AllFilesPage() {
   return (
     <>
       <div onContextMenu={openEmptyContextMenu} className="min-h-[620px] w-full min-w-0">
-      <PageHeader title={activeFolder ? <span className="block min-w-0 truncate"><button className="text-blue-600 hover:underline" onClick={closeFolder}>All Files</button>{folderBreadcrumbs.map((folder, index) => <span key={folder.id}><span className="text-slate-400"> / </span>{index === folderBreadcrumbs.length - 1 ? <span>{folder.name}</span> : <button className="text-blue-600 hover:underline" onClick={() => folder.id && openFolderById(folder.id)}>{folder.name}</button>}</span>)}</span> : 'All Files'} />
+      <PageHeader
+        title={activeFolder ? <span className="block min-w-0 truncate"><button className="text-blue-600 hover:underline" onClick={closeFolder}>All Files</button>{folderBreadcrumbs.map((folder, index) => <span key={folder.id}><span className="text-slate-400"> / </span>{index === folderBreadcrumbs.length - 1 ? <span>{folder.name}</span> : <button className="text-blue-600 hover:underline" onClick={() => folder.id && openFolderById(folder.id)}>{folder.name}</button>}</span>)}</span> : 'All Files'}
+        actions={
+          storageSummary ? (() => {
+            const total = Number(storageSummary.totalBytes || 0)
+            const used = Number(storageSummary.usedBytes || 0)
+            const pct = total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0
+            return (
+              <Link
+                to="/quota"
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white px-3 py-2 text-xs shadow-sm transition hover:border-blue-500/40 dark:border-slate-800 dark:bg-slate-900/70 sm:w-auto sm:gap-4"
+                title="View Quota Tracker"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-600/15 text-blue-500">
+                    <HardDrive className="h-3.5 w-3.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-slate-100">
+                      <span>{formatBytes(storageSummary.availableBytes)} free</span>
+                      <span className="text-slate-400 font-normal">·</span>
+                      <span className="text-slate-500 dark:text-slate-400 font-semibold">{storageSummary.accounts.length} {storageSummary.accounts.length === 1 ? 'Drive' : 'Drives'}</span>
+                    </div>
+                    <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                      <span>{formatBytes(storageSummary.usedBytes)} used of {formatBytes(storageSummary.totalBytes)}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="hidden sm:flex flex-col items-end gap-1 shrink-0">
+                  <span className="text-[11px] font-bold text-blue-500">{pct}%</span>
+                  <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-800">
+                    <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-500" style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+              </Link>
+            )
+          })() : null
+        }
+      />
       {/* Action buttons row — visible on mobile/tablet, hidden on desktop (desktop uses header slot) */}
-      <div className="mt-4 flex flex-wrap items-center gap-2 lg:hidden">
-        <Button size="sm" onClick={() => setUploadOpen(true)}><Upload className="h-3.5 w-3.5" />Upload</Button>
-        <Button size="sm" variant="outline" onClick={() => setFolderOpen(true)}><FolderPlus className="h-3.5 w-3.5" />New Folder</Button>
-        <Button size="sm" variant="outline" disabled={syncingDrive} onClick={syncGoogleDrive}><RefreshCw className={syncingDrive ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} />{syncingDrive ? 'Syncing...' : 'Sync'}</Button>
-        <div className="flex items-center gap-0.5 rounded-xl border border-slate-200 bg-slate-50 p-0.5">
-          {(['xs','sm','md','lg'] as FolderSizeScale[]).map((s) => (
-            <button key={s} type="button" onClick={() => changeFolderSize(s)} className={['rounded-lg px-2 py-1 text-[10px] font-bold uppercase tracking-wide transition-all border border-transparent', folderSizeScale === s ? sizeActiveClasses[s] : 'text-slate-400 hover:text-slate-600'].join(' ')} aria-label={`Folder size ${s}`}>{s}</button>
-          ))}
+      <div className="mt-3 grid gap-2.5 lg:hidden">
+        <div className="grid grid-cols-3 gap-2">
+          <Button size="sm" className="w-full justify-center px-2" onClick={() => setUploadOpen(true)}>
+            <Upload className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Upload</span>
+          </Button>
+          <Button size="sm" variant="outline" className="w-full justify-center px-2" onClick={() => setFolderOpen(true)}>
+            <FolderPlus className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Folder</span>
+          </Button>
+          <Button size="sm" variant="outline" className="w-full justify-center px-2" disabled={syncingDrive} onClick={syncGoogleDrive}>
+            <RefreshCw className={syncingDrive ? 'h-3.5 w-3.5 shrink-0 animate-spin' : 'h-3.5 w-3.5 shrink-0'} />
+            <span className="truncate">{syncingDrive ? 'Syncing' : 'Sync'}</span>
+          </Button>
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-0.5 rounded-xl border border-slate-200 bg-slate-50 p-0.5">
+            {(['xs','sm','md','lg'] as FolderSizeScale[]).map((s) => (
+              <button key={s} type="button" onClick={() => changeFolderSize(s)} className={['rounded-lg px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide transition-all border border-transparent', folderSizeScale === s ? sizeActiveClasses[s] : 'text-slate-400 hover:text-slate-600'].join(' ')} aria-label={`Folder size ${s}`}>{s}</button>
+            ))}
+          </div>
+          <div className="flex items-center gap-1.5">
+            <Button variant={fileViewMode === 'grid' ? 'soft' : 'outline'} size="icon" className="h-8 w-8" aria-label="Show files as grid" aria-pressed={fileViewMode === 'grid'} onClick={() => changeFileViewMode('grid')}><LayoutGrid className="h-4 w-4" /></Button>
+            <Button variant={fileViewMode === 'list' ? 'soft' : 'outline'} size="icon" className="h-8 w-8" aria-label="Show files as list" aria-pressed={fileViewMode === 'list'} onClick={() => changeFileViewMode('list')}><List className="h-4 w-4" /></Button>
+          </div>
         </div>
       </div>
       {message ? <p className="mt-3 rounded-xl bg-blue-50 p-3 text-sm text-blue-700">{message}</p> : null}
@@ -711,9 +773,9 @@ export function AllFilesPage() {
         <h2 className="mt-4 font-extrabold text-slate-700">Folders</h2>
         <FolderGrid items={folders} sizeScale={folderSizeScale} onFolderMenu={openFolderMenu} onFolderOpen={openFolder} onDropItem={handleDropItem} />
       </> : null}
-      <div className="mt-4 flex flex-col gap-2 sm:mt-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-3"><Button variant="soft" className="hidden sm:inline-flex"><Archive className="h-4 w-4" />Recents</Button><Button variant="soft" className="hidden sm:inline-flex"><Star className="h-4 w-4" />Starred</Button>{selectedFileIds.size > 0 ? <div className="flex w-full flex-col gap-3 rounded-2xl border border-orange-500/20 bg-orange-500/10 p-3 sm:w-auto sm:flex-row sm:items-center sm:border-0 sm:bg-transparent sm:p-0"><span className="text-sm font-extrabold text-slate-700">{selectedFileIds.size} selected</span><div className="grid grid-cols-4 gap-2 sm:flex sm:gap-3"><Button className="w-full" variant="outline" onClick={downloadBatchAsZip}><Download className="h-4 w-4" />ZIP</Button><Button className="w-full" variant="outline" onClick={() => setMoveOpen(true)}><FolderInput className="h-4 w-4" />Move</Button><Button className="w-full" variant="danger" onClick={() => setDeleteOpen(true)}><Trash2 className="h-4 w-4" />Delete</Button><Button className="w-full" variant="ghost" onClick={clearSelection}>Clear</Button></div></div> : null}</div>
-        <div className="flex gap-3"><Button variant={fileViewMode === 'grid' ? 'soft' : 'outline'} size="icon" aria-label="Show files as grid" aria-pressed={fileViewMode === 'grid'} onClick={() => changeFileViewMode('grid')}><LayoutGrid className="h-5 w-5" /></Button><Button variant={fileViewMode === 'list' ? 'soft' : 'outline'} size="icon" aria-label="Show files as list" aria-pressed={fileViewMode === 'list'} onClick={() => changeFileViewMode('list')}><List className="h-5 w-5" /></Button></div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 sm:mt-5">
+        <div className="flex flex-wrap items-center gap-3"><Button variant="soft" className="hidden sm:inline-flex"><Archive className="h-4 w-4" />Recents</Button><Button variant="soft" className="hidden sm:inline-flex"><Star className="h-4 w-4" />Starred</Button>{selectedFileIds.size > 0 ? <div className="flex w-full flex-col gap-3 rounded-2xl border border-orange-500/20 bg-orange-500/10 p-3 sm:w-auto sm:flex-row sm:items-center sm:border-0 sm:bg-transparent sm:p-0"><span className="text-sm font-extrabold text-slate-700">{selectedFileIds.size} selected</span><div className="grid grid-cols-2 gap-2 sm:flex sm:gap-3"><Button className="w-full" variant="outline" onClick={downloadBatchAsZip}><Download className="h-4 w-4" />ZIP</Button><Button className="w-full" variant="outline" onClick={() => setMoveOpen(true)}><FolderInput className="h-4 w-4" />Move</Button><Button className="w-full" variant="danger" onClick={() => setDeleteOpen(true)}><Trash2 className="h-4 w-4" />Delete</Button><Button className="w-full" variant="ghost" onClick={clearSelection}>Clear</Button></div></div> : null}</div>
+        <div className="ml-auto hidden lg:flex gap-2"><Button variant={fileViewMode === 'grid' ? 'soft' : 'outline'} size="icon" aria-label="Show files as grid" aria-pressed={fileViewMode === 'grid'} onClick={() => changeFileViewMode('grid')}><LayoutGrid className="h-5 w-5" /></Button><Button variant={fileViewMode === 'list' ? 'soft' : 'outline'} size="icon" aria-label="Show files as list" aria-pressed={fileViewMode === 'list'} onClick={() => changeFileViewMode('list')}><List className="h-5 w-5" /></Button></div>
       </div>
       {cutFolder ? <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-700"><ClipboardPaste className="mr-2 inline h-4 w-4" />Cut folder: {cutFolder.name}. Press Ctrl+V or right-click empty area to paste here.</p> : null}
       {files.length === 0 ? (

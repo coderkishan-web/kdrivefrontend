@@ -15,7 +15,7 @@ export function RecentPage() {
   return (
     <>
       <PageHeader title="Recent" description="Latest opened and modified files." />
-      <div className="mt-8 grid gap-4 md:grid-cols-3">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-4 md:grid-cols-3">
         <MetricCard label="Opened Today" value="8" icon={Eye} />
         <MetricCard label="Modified" value="4" icon={Edit3} />
         <MetricCard label="Downloads" value="2" icon={Download} />

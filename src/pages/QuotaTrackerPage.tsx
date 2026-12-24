@@ -147,29 +147,48 @@ export function QuotaTrackerPage() {
 
   return (
     <>
-      <PageHeader title="Quota Tracker" description="Track and manage connected provider storage limits." actions={<><Button variant="outline" onClick={() => setAutoRefresh(!autoRefresh)}><CheckCircle className="h-4 w-4" />Auto-refresh {autoRefresh ? 'On' : 'Off'}</Button><Button variant="outline" onClick={refresh} disabled={refreshing}><RefreshCw className={refreshing ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />{refreshing ? 'Refreshing...' : 'Refresh'}</Button><Button onClick={connectDrive}><Link2 className="h-4 w-4" />Connect Drive</Button></>} />
-      {message ? <p className="mt-5 rounded-xl bg-blue-50 p-3 text-sm text-blue-700">{message}</p> : null}
-
-      <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
-        <Card className="p-5"><p className="text-sm text-slate-500">Total Storage</p><p className="mt-2 text-2xl font-extrabold">{formatBytes(summary?.totalBytes)}</p></Card>
-        <Card className="p-5"><p className="text-sm text-slate-500">Used Storage</p><p className="mt-2 text-2xl font-extrabold">{formatBytes(summary?.usedBytes)}</p></Card>
-        <Card className="p-5"><p className="text-sm text-slate-500">Available</p><p className="mt-2 text-2xl font-extrabold">{formatBytes(summary?.availableBytes)}</p></Card>
-        <Card className="p-5"><p className="text-sm text-slate-500">Accounts</p><p className="mt-2 text-2xl font-extrabold">{accounts.length}</p></Card>
-      </div>
-
-      <div className="mt-8 flex flex-wrap items-center gap-3">
-        <Button variant="outline"><Filter className="h-4 w-4" />All Providers</Button>
-        <Button variant="outline">All Accounts</Button>
-        <Button variant="soft"><Gauge className="h-4 w-4" />Most available</Button>
-      </div>
-
-      <Card className="mt-6 p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <h2 className="text-lg font-extrabold">Upload Routing</h2>
-            <p className="mt-1 text-sm text-slate-500">Choose how new uploads pick connected storage accounts.</p>
+      <PageHeader
+        title="Quota Tracker"
+        description="Track and manage connected provider storage limits."
+        actions={
+          <div className="grid w-full grid-cols-3 gap-1.5 sm:flex sm:w-auto sm:gap-2">
+            <Button size="sm" variant="outline" className="w-full justify-center px-2 text-[11px] sm:w-auto sm:px-3 sm:text-xs" onClick={() => setAutoRefresh(!autoRefresh)}>
+              <CheckCircle className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Auto {autoRefresh ? 'On' : 'Off'}</span>
+            </Button>
+            <Button size="sm" variant="outline" className="w-full justify-center px-2 text-[11px] sm:w-auto sm:px-3 sm:text-xs" onClick={refresh} disabled={refreshing}>
+              <RefreshCw className={refreshing ? 'h-3.5 w-3.5 shrink-0 animate-spin' : 'h-3.5 w-3.5 shrink-0'} />
+              <span className="truncate">{refreshing ? 'Syncing' : 'Refresh'}</span>
+            </Button>
+            <Button size="sm" className="w-full justify-center px-2 text-[11px] sm:w-auto sm:px-3 sm:text-xs" onClick={connectDrive}>
+              <Link2 className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Connect</span>
+            </Button>
           </div>
-          <label className="grid gap-2 text-sm font-semibold lg:w-64">Routing mode<select className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm" value={routingPolicy.mode} onChange={(event) => saveRoutingPolicy({ ...routingPolicy, mode: event.target.value as RoutingMode }).catch((error) => setMessage(error instanceof Error ? error.message : 'Failed to update routing policy'))}><option value="most_available">Most available</option><option value="round_robin">Round robin</option><option value="priority">Priority order</option></select></label>
+        }
+      />
+      {message ? <p className="mt-4 rounded-xl bg-blue-50 p-3 text-xs sm:text-sm text-blue-700">{message}</p> : null}
+
+      <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-4 md:grid-cols-4">
+        <Card className="p-3.5 sm:p-5"><p className="text-xs text-slate-500 sm:text-sm">Total Storage</p><p className="mt-1 text-lg font-extrabold sm:mt-2 sm:text-2xl">{formatBytes(summary?.totalBytes)}</p></Card>
+        <Card className="p-3.5 sm:p-5"><p className="text-xs text-slate-500 sm:text-sm">Used Storage</p><p className="mt-1 text-lg font-extrabold sm:mt-2 sm:text-2xl">{formatBytes(summary?.usedBytes)}</p></Card>
+        <Card className="p-3.5 sm:p-5"><p className="text-xs text-slate-500 sm:text-sm">Available</p><p className="mt-1 text-lg font-extrabold sm:mt-2 sm:text-2xl">{formatBytes(summary?.availableBytes)}</p></Card>
+        <Card className="p-3.5 sm:p-5"><p className="text-xs text-slate-500 sm:text-sm">Accounts</p><p className="mt-1 text-lg font-extrabold sm:mt-2 sm:text-2xl">{accounts.length}</p></Card>
+      </div>
+
+      <div className="mt-5 grid grid-cols-3 gap-1.5 sm:mt-8 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+        <Button size="sm" variant="outline" className="w-full justify-center px-2 text-[11px] sm:w-auto sm:px-3 sm:text-xs"><Filter className="h-3.5 w-3.5 shrink-0" /><span className="truncate">Providers</span></Button>
+        <Button size="sm" variant="outline" className="w-full justify-center px-2 text-[11px] sm:w-auto sm:px-3 sm:text-xs"><span className="truncate">All Accounts</span></Button>
+        <Button size="sm" variant="soft" className="w-full justify-center px-2 text-[11px] sm:w-auto sm:px-3 sm:text-xs"><Gauge className="h-3.5 w-3.5 shrink-0" /><span className="truncate">Most free</span></Button>
+      </div>
+
+      <Card className="mt-5 p-4 sm:mt-6 sm:p-5">
+        <div className="flex flex-col gap-3 sm:gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <h2 className="text-base font-extrabold sm:text-lg">Upload Routing</h2>
+            <p className="mt-1 text-xs text-slate-500 sm:text-sm">Choose how new uploads pick connected storage accounts.</p>
+          </div>
+          <label className="grid gap-1.5 text-xs font-semibold sm:text-sm lg:w-64">Routing mode<select className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs sm:h-11 sm:text-sm" value={routingPolicy.mode} onChange={(event) => saveRoutingPolicy({ ...routingPolicy, mode: event.target.value as RoutingMode }).catch((error) => setMessage(error instanceof Error ? error.message : 'Failed to update routing policy'))}><option value="most_available">Most available</option><option value="round_robin">Round robin</option><option value="priority">Priority order</option></select></label>
         </div>
         <div className="mt-4 grid gap-3">
           {orderedAccounts().map((account, index) => <div key={account.id} className="flex flex-col gap-3 rounded-xl bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">

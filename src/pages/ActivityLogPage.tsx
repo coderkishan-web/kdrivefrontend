@@ -146,25 +146,25 @@ export function ActivityLogPage() {
         </div>
       )}
 
-      <Card className="mt-8 overflow-hidden border border-slate-200 bg-white shadow-xl shadow-slate-900/5">
-        <div className="border-b border-slate-100 bg-slate-50/50 px-6 py-4">
-          <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-            <History className="h-5 w-5 text-slate-500" />
+      <Card className="mt-6 overflow-hidden border border-slate-200 bg-white shadow-xl shadow-slate-900/5 dark:border-slate-800 dark:bg-slate-900/70 sm:mt-8">
+        <div className="border-b border-slate-100 bg-slate-50/50 px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900/80 sm:px-6 sm:py-4">
+          <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-slate-100 sm:text-lg">
+            <History className="h-5 w-5 text-slate-500 dark:text-slate-400" />
             Recent Activity Trail
           </h2>
         </div>
 
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-slate-100 dark:divide-slate-800">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-12 text-slate-500">
               <RefreshCw className="h-8 w-8 animate-spin text-blue-600 mb-2" />
               <p className="text-sm">Loading activity logs...</p>
             </div>
           ) : logs.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-slate-400">
-              <History className="h-12 w-12 stroke-[1.5] mb-3 text-slate-300" />
-              <p className="font-semibold text-slate-600">No activity yet</p>
-              <p className="text-sm text-slate-400 mt-1">Actions you perform on your folders and files will appear here.</p>
+            <div className="flex flex-col items-center justify-center px-6 py-14 text-center text-slate-400 sm:py-16">
+              <History className="mb-3 h-11 w-11 stroke-[1.5] text-slate-300 dark:text-slate-600 sm:h-12 sm:w-12" />
+              <p className="font-semibold text-slate-600 dark:text-slate-200">No activity yet</p>
+              <p className="mt-1 max-w-xs text-xs text-slate-400 sm:text-sm">Actions you perform on your folders and files will appear here.</p>
             </div>
           ) : (
             logs.map((log) => {
