@@ -6,6 +6,12 @@ export type AuthUser = {
   role?: 'admin' | 'user'
 }
 
+export const ADMIN_EMAIL = 'kishanshinde705@gmail.com'
+
+export function isAdminUser(user?: AuthUser | null) {
+  return user?.role === 'admin' && user?.email?.trim().toLowerCase() === ADMIN_EMAIL
+}
+
 const ACCESS_TOKEN_KEY = 'kdrive.accessToken'
 const REFRESH_TOKEN_KEY = 'kdrive.refreshToken'
 const USER_KEY = 'kdrive.user'

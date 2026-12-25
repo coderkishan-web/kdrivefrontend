@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/drive/PageHeader'
 import { apiFetch, formatBytes } from '@/lib/api'
 import { getGravatarUrl } from '@/lib/gravatar'
 import { usePwaInstall } from '@/lib/pwa'
-import { getStoredUser, updateStoredUser, type AuthUser } from '@/lib/auth'
+import { getStoredUser, isAdminUser, updateStoredUser, type AuthUser } from '@/lib/auth'
 
 type ConnectedAccount = { id: string; provider: string; email: string; displayName?: string | null; status: string; storageAccount?: { totalBytes: string | null; usedBytes: string; availableBytes: string | null; lastSyncedAt: string | null } | null }
 
@@ -29,7 +29,7 @@ function availableLabel(account: ConnectedAccount) {
 
 export function SettingsPage() {
   const user = getStoredUser()
-  const [isAdmin, setIsAdmin] = useState(user?.role === 'admin')
+  const [isAdmin, setIsAdmin] = useState(isAdminUser(user))
   const [accounts, setAccounts] = useState<ConnectedAccount[]>([])
   const [message, setMessage] = useState('')
   const [connecting, setConnecting] = useState(false)
@@ -158,7 +158,7 @@ export function SettingsPage() {
     // Instance-wide settings (Google credentials, updates, backup/restore) are admin-only.
     const me = await apiFetch<{ user: AuthUser }>('/auth/me')
     updateStoredUser(me.user)
-    const admin = me.user.role === 'admin'
+    const admin = isAdminUser(me.user)
     setIsAdmin(admin)
     if (!admin) return
 

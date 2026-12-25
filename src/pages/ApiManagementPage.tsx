@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card'
 import { DummyModal } from '@/components/drive/DummyModal'
 import { PageHeader } from '@/components/drive/PageHeader'
 import { API_URL, apiFetch, formatDate } from '@/lib/api'
-import { getStoredUser } from '@/lib/auth'
+import { getStoredUser, isAdminUser } from '@/lib/auth'
 
 type ApiKey = { id: string; name: string; keyPrefix: string; scopes: string[]; status: string; lastUsedAt: string | null; expiresAt: string | null; revokedAt: string | null; createdAt: string }
 
@@ -28,7 +28,7 @@ await fetch('${API_URL}/api/v1/uploads', {
 })`
 
 export function ApiManagementPage() {
-  if (getStoredUser()?.role !== 'admin') {
+  if (!isAdminUser(getStoredUser())) {
     return <Navigate to="/all-files" replace />
   }
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([])

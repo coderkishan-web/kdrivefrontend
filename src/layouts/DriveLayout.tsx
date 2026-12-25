@@ -31,7 +31,7 @@ import { BrandLogo } from '@/components/drive/BrandLogo'
 import { Input } from '@/components/ui/input'
 import { apiFetch, formatBytes } from '@/lib/api'
 import { useUpload } from '@/context/UploadContext'
-import { clearAuthSession, getStoredUser, updateStoredUser, type AuthUser } from '@/lib/auth'
+import { clearAuthSession, getStoredUser, isAdminUser, updateStoredUser, type AuthUser } from '@/lib/auth'
 import { getGravatarUrl } from '@/lib/gravatar'
 import { usePwaInstall } from '@/lib/pwa'
 import { cn } from '@/lib/utils'
@@ -155,7 +155,7 @@ function Sidebar({ onNavigate, user, storage, breakdown, onLogout }: { onNavigat
       </div>
 
       <nav className="grid gap-1">
-        {menu.filter((item) => !item.adminOnly || user?.role === 'admin').map((item) => item.disabled ? (
+        {menu.filter((item) => !item.adminOnly || isAdminUser(user)).map((item) => item.disabled ? (
           <button key={item.label} type="button" disabled className="inline-flex h-10 cursor-not-allowed items-center gap-2 rounded-xl px-3.5 text-[13px] font-bold text-slate-400 opacity-60">
             <item.icon className="h-4 w-4" />
             {item.label}
