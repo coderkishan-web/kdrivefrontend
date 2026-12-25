@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent, type FormEvent, type MouseEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Archive, CheckCircle, ClipboardPaste, Cloud, Download, FolderInput, FolderPlus, HardDrive, LayoutGrid, List, RefreshCw, Star, Trash2, Upload, X } from 'lucide-react'
+import { Archive, CheckCircle, ClipboardPaste, Download, FolderInput, FolderPlus, HardDrive, LayoutGrid, List, RefreshCw, Star, Trash2, Upload, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { DummyModal } from '@/components/drive/DummyModal'
@@ -136,7 +136,12 @@ export function AllFilesPage() {
   const { setHeaderActions } = useDriveLayoutActions()
   const [connectedAccounts, setConnectedAccounts] = useState<ConnectedAccount[]>([])
   const [selectedTargetAccountId, setSelectedTargetAccountId] = useState('')
-  const [storageSummary, setStorageSummary] = useState<{ totalBytes: string; usedBytes: string; availableBytes: string; accounts: { id: string }[] } | null>(null)
+  const [storageSummary, setStorageSummary] = useState<{
+    totalBytes: string
+    usedBytes: string
+    availableBytes: string
+    accounts: { id: string; email: string; totalBytes: string | null; usedBytes: string; availableBytes: string | null }[]
+  } | null>(null)
   const accountIdFilter = searchParams.get('accountId') ?? ''
 
   function selectDriveTab(accountId: string) {
@@ -222,7 +227,12 @@ export function AllFilesPage() {
       try {
         const [accData, sumData] = await Promise.all([
           apiFetch<{ accounts: ConnectedAccount[] }>('/connected-accounts'),
-          apiFetch<{ totalBytes: string; usedBytes: string; availableBytes: string; accounts: { id: string }[] }>('/storage/summary'),
+          apiFetch<{
+            totalBytes: string
+            usedBytes: string
+            availableBytes: string
+            accounts: { id: string; email: string; totalBytes: string | null; usedBytes: string; availableBytes: string | null }[]
+          }>('/storage/summary'),
         ])
         setConnectedAccounts(accData.accounts || [])
         setStorageSummary(sumData)
@@ -707,37 +717,90 @@ export function AllFilesPage() {
       <div onContextMenu={openEmptyContextMenu} className="min-h-[620px] w-full min-w-0">
       <PageHeader
         title={
-          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-4">
-            <span className="shrink-0">
-              {activeFolder ? (
-                <span className="block min-w-0 truncate">
-                  <button className="text-blue-600 hover:underline" onClick={closeFolder}>All Files</button>
-                  {folderBreadcrumbs.map((folder, index) => (
-                    <span key={folder.id}>
-                      <span className="text-slate-400"> / </span>
-                      {index === folderBreadcrumbs.length - 1 ? <span>{folder.name}</span> : <button className="text-blue-600 hover:underline" onClick={() => folder.id && openFolderById(folder.id)}>{folder.name}</button>}
-                    </span>
-                  ))}
+          activeFolder ? (
+            <span className="block min-w-0 truncate">
+              <button className="text-blue-600 hover:underline" onClick={closeFolder}>All Files</button>
+              {folderBreadcrumbs.map((folder, index) => (
+                <span key={folder.id}>
+                  <span className="text-slate-400"> / </span>
+                  {index === folderBreadcrumbs.length - 1 ? <span>{folder.name}</span> : <button className="text-blue-600 hover:underline" onClick={() => folder.id && openFolderById(folder.id)}>{folder.name}</button>}
                 </span>
-              ) : 'All Files'}
+              ))}
             </span>
-            {connectedAccounts.length > 0 ? (
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0" role="tablist" aria-label="Connected drives">
+          ) : 'All Files'
+        }
+        actions={
+          storageSummary ? (() => {
+            const total = Number(storageSummary.totalBytes || 0)
+            const used = Number(storageSummary.usedBytes || 0)
+            const pct = total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0
+            const multiDrive = connectedAccounts.length > 1
+
+            if (!multiDrive) {
+              return (
+                <Link
+                  to="/quota"
+                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white px-3 py-2 text-xs shadow-sm transition hover:border-blue-500/40 dark:border-slate-800 dark:bg-slate-900/70 sm:w-auto sm:gap-4"
+                  title="View Quota Tracker"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-600/15 text-blue-500">
+                      <HardDrive className="h-3.5 w-3.5" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-slate-100">
+                        <span>{formatBytes(storageSummary.availableBytes)} free</span>
+                        <span className="text-slate-400 font-normal">·</span>
+                        <span className="text-slate-500 dark:text-slate-400 font-semibold">{storageSummary.accounts.length} {storageSummary.accounts.length === 1 ? 'Drive' : 'Drives'}</span>
+                      </div>
+                      <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                        <span>{formatBytes(storageSummary.usedBytes)} used of {formatBytes(storageSummary.totalBytes)}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="hidden sm:flex flex-col items-end gap-1 shrink-0">
+                    <span className="text-[11px] font-bold text-blue-500">{pct}%</span>
+                    <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-800">
+                      <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-500" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                </Link>
+              )
+            }
+
+            return (
+              <div className="flex w-full items-center gap-2 overflow-x-auto pb-0.5 sm:w-auto sm:pb-0" role="tablist" aria-label="Connected drives">
                 <button
                   type="button"
                   role="tab"
                   aria-selected={!accountIdFilter}
                   onClick={() => selectDriveTab('')}
                   className={[
-                    'inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer',
+                    'flex shrink-0 items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left text-xs shadow-sm transition cursor-pointer',
                     !accountIdFilter
-                      ? 'border-blue-600 bg-blue-600 text-white shadow-sm'
-                      : 'border-slate-200 bg-white text-slate-600 hover:border-blue-500/40 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300',
+                      ? 'border-blue-500 bg-blue-600/10 ring-1 ring-blue-500/30 dark:bg-blue-500/15'
+                      : 'border-slate-200/80 bg-white hover:border-blue-500/40 dark:border-slate-800 dark:bg-slate-900/70',
                   ].join(' ')}
                 >
-                  All Drives
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-600/15 text-blue-500">
+                      <HardDrive className="h-3.5 w-3.5" />
+                    </div>
+                    <div>
+                      <div className="font-bold text-slate-900 dark:text-slate-100">
+                        All Drives <span className="font-normal text-slate-400">·</span> <span className="text-slate-500 dark:text-slate-400">{storageSummary.accounts.length}</span>
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        {formatBytes(storageSummary.availableBytes)} free · {pct}%
+                      </div>
+                    </div>
+                  </div>
                 </button>
                 {connectedAccounts.map((acc) => {
+                  const sumAcc = storageSummary.accounts.find((a) => a.id === acc.id)
+                  const accTotal = Number(sumAcc?.totalBytes || 0)
+                  const accUsed = Number(sumAcc?.usedBytes || 0)
+                  const accPct = accTotal > 0 ? Math.min(100, Math.round((accUsed / accTotal) * 100)) : 0
                   const active = accountIdFilter === acc.id
                   return (
                     <button
@@ -745,57 +808,32 @@ export function AllFilesPage() {
                       type="button"
                       role="tab"
                       aria-selected={active}
-                      onClick={() => selectDriveTab(acc.id)}
+                      onClick={() => selectDriveTab(active ? '' : acc.id)}
                       className={[
-                        'inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer max-w-[200px]',
+                        'flex shrink-0 items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left text-xs shadow-sm transition cursor-pointer max-w-[230px]',
                         active
-                          ? 'border-blue-600 bg-blue-600 text-white shadow-sm'
-                          : 'border-slate-200 bg-white text-slate-600 hover:border-blue-500/40 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300',
+                          ? 'border-blue-500 bg-blue-600/10 ring-1 ring-blue-500/30 dark:bg-blue-500/15'
+                          : 'border-slate-200/80 bg-white hover:border-blue-500/40 dark:border-slate-800 dark:bg-slate-900/70',
                       ].join(' ')}
                       title={acc.email}
                     >
-                      <Cloud className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{acc.displayName || acc.email}</span>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-500">
+                          <HardDrive className="h-3.5 w-3.5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate font-bold text-slate-900 dark:text-slate-100">
+                            {acc.displayName || acc.email}
+                          </div>
+                          <div className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                            {formatBytes(sumAcc?.availableBytes)} free · {accPct}%
+                          </div>
+                        </div>
+                      </div>
                     </button>
                   )
                 })}
               </div>
-            ) : null}
-          </div>
-        }
-        actions={
-          storageSummary ? (() => {
-            const total = Number(storageSummary.totalBytes || 0)
-            const used = Number(storageSummary.usedBytes || 0)
-            const pct = total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0
-            return (
-              <Link
-                to="/quota"
-                className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white px-3 py-2 text-xs shadow-sm transition hover:border-blue-500/40 dark:border-slate-800 dark:bg-slate-900/70 sm:w-auto sm:gap-4"
-                title="View Quota Tracker"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-600/15 text-blue-500">
-                    <HardDrive className="h-3.5 w-3.5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-slate-100">
-                      <span>{formatBytes(storageSummary.availableBytes)} free</span>
-                      <span className="text-slate-400 font-normal">·</span>
-                      <span className="text-slate-500 dark:text-slate-400 font-semibold">{storageSummary.accounts.length} {storageSummary.accounts.length === 1 ? 'Drive' : 'Drives'}</span>
-                    </div>
-                    <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                      <span>{formatBytes(storageSummary.usedBytes)} used of {formatBytes(storageSummary.totalBytes)}</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="hidden sm:flex flex-col items-end gap-1 shrink-0">
-                  <span className="text-[11px] font-bold text-blue-500">{pct}%</span>
-                  <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-800">
-                    <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-500" style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
-              </Link>
             )
           })() : null
         }
