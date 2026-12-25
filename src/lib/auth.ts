@@ -6,9 +6,9 @@ export type AuthUser = {
   role?: 'admin' | 'user'
 }
 
-const ACCESS_TOKEN_KEY = '9drive.accessToken'
-const REFRESH_TOKEN_KEY = '9drive.refreshToken'
-const USER_KEY = '9drive.user'
+const ACCESS_TOKEN_KEY = 'kdrive.accessToken'
+const REFRESH_TOKEN_KEY = 'kdrive.refreshToken'
+const USER_KEY = 'kdrive.user'
 
 export function getAccessToken() {
   return localStorage.getItem(ACCESS_TOKEN_KEY)

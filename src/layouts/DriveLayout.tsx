@@ -90,7 +90,7 @@ function SystemInfoDropdown({ storage }: { storage: any }) {
           <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5"><HardDrive className="h-3.5 w-3.5 text-blue-500" /> Storage Engine</h4>
           <div className="mt-2 text-xs text-slate-600 space-y-1 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
             <p>• <b>DB Type:</b> SQLite (Local Database)</p>
-            <p>• <b>Upload Folder:</b> Google Drive dedicated <code>9drive</code></p>
+            <p>• <b>Upload Folder:</b> Google Drive dedicated <code>kdrive</code></p>
             <p>• <b>Max Upload Size:</b> 5 GB per stream</p>
           </div>
         </div>
@@ -230,7 +230,7 @@ export function DriveLayout() {
   const { uploadProgress, setUploadProgress, retryFailedUpload } = useUpload()
   const [uploadProgressCollapsed, setUploadProgressCollapsed] = useState(false)
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    const saved = localStorage.getItem('9drive:theme')
+    const saved = localStorage.getItem('kdrive:theme')
     if (saved === 'light' || saved === 'dark') return saved
     return 'dark'
   })
@@ -266,7 +266,7 @@ export function DriveLayout() {
       root.classList.add('light')
       root.classList.remove('dark')
     }
-    localStorage.setItem('9drive:theme', theme)
+    localStorage.setItem('kdrive:theme', theme)
   }, [theme])
 
   function toggleTheme() {
@@ -382,8 +382,8 @@ export function DriveLayout() {
       .catch(() => undefined)
     loadSidebarStats().catch(() => undefined)
     loadConnectedAccounts().catch(() => undefined)
-    window.addEventListener('9drive:storage-changed', loadSidebarStats)
-    return () => window.removeEventListener('9drive:storage-changed', loadSidebarStats)
+    window.addEventListener('kdrive:storage-changed', loadSidebarStats)
+    return () => window.removeEventListener('kdrive:storage-changed', loadSidebarStats)
   }, [])
 
   useEffect(() => {

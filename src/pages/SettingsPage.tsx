@@ -197,7 +197,7 @@ export function SettingsPage() {
       if (event.origin !== window.location.origin || event.data?.type !== 'GOOGLE_CONNECTED') return
       setMessage(event.data.status === 'success' ? 'Google Drive connected.' : 'Google Drive connection failed.')
       load().then(() => {
-        window.dispatchEvent(new Event('9drive:storage-changed'))
+        window.dispatchEvent(new Event('kdrive:storage-changed'))
       }).catch(() => undefined)
     }
     window.addEventListener('message', onMessage)
@@ -231,7 +231,7 @@ export function SettingsPage() {
     try {
       await apiFetch(`/connected-accounts/${accountId}/sync-quota`, { method: 'POST' })
       await load()
-      window.dispatchEvent(new Event('9drive:storage-changed'))
+      window.dispatchEvent(new Event('kdrive:storage-changed'))
     } finally {
       setSyncingAccountId(null)
     }
@@ -246,7 +246,7 @@ export function SettingsPage() {
       setAccountToDisconnect(null)
       setMessage('Storage account disconnected.')
       await load()
-      window.dispatchEvent(new Event('9drive:storage-changed'))
+      window.dispatchEvent(new Event('kdrive:storage-changed'))
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Failed to disconnect Google Drive account')
     } finally {

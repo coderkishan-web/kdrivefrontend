@@ -35,7 +35,7 @@ const sizeActiveClasses: Record<FolderSizeScale, string> = {
 
 type FileViewMode = 'list' | 'grid'
 
-const fileViewStorageKey = '9drive:all-files-view-mode'
+const fileViewStorageKey = 'kdrive:all-files-view-mode'
 
 function getStoredFileViewMode(): FileViewMode {
   const stored = localStorage.getItem(fileViewStorageKey)
@@ -130,7 +130,7 @@ export function AllFilesPage() {
   const [inviting, setInviting] = useState(false)
   const previewVideoRef = useRef<HTMLVideoElement | null>(null)
   const [folderSizeScale, setFolderSizeScale] = useState<FolderSizeScale>(() => {
-    const v = localStorage.getItem('9drive:folder-size')
+    const v = localStorage.getItem('kdrive:folder-size')
     return (v === 'xs' || v === 'sm' || v === 'md' || v === 'lg') ? v : 'md'
   })
   const { setHeaderActions } = useDriveLayoutActions()
@@ -149,7 +149,7 @@ export function AllFilesPage() {
 
   function changeFolderSize(scale: FolderSizeScale) {
     setFolderSizeScale(scale)
-    localStorage.setItem('9drive:folder-size', scale)
+    localStorage.setItem('kdrive:folder-size', scale)
   }
 
   async function loadFiles() {
@@ -231,8 +231,8 @@ export function AllFilesPage() {
       }
     }
     loadStorageInfo()
-    window.addEventListener('9drive:storage-changed', loadStorageInfo)
-    return () => window.removeEventListener('9drive:storage-changed', loadStorageInfo)
+    window.addEventListener('kdrive:storage-changed', loadStorageInfo)
+    return () => window.removeEventListener('kdrive:storage-changed', loadStorageInfo)
   }, [])
 
   useEffect(() => {
@@ -258,10 +258,10 @@ export function AllFilesPage() {
     }
 
     window.addEventListener('keydown', onKey)
-    window.addEventListener('9drive:open-move-modal', onOpenMoveShortcut)
+    window.addEventListener('kdrive:open-move-modal', onOpenMoveShortcut)
     return () => {
       window.removeEventListener('keydown', onKey)
-      window.removeEventListener('9drive:open-move-modal', onOpenMoveShortcut)
+      window.removeEventListener('kdrive:open-move-modal', onOpenMoveShortcut)
     }
   }, [activeFolderForMenu, cutFolder, activeFolderId])
 
@@ -332,7 +332,7 @@ export function AllFilesPage() {
 
       setMessage(`Google Drive synced. ${created} added, ${updated} updated, ${deleted} removed across ${accounts} account${accounts === 1 ? '' : 's'}.`)
       await loadAll()
-      window.dispatchEvent(new Event('9drive:storage-changed'))
+      window.dispatchEvent(new Event('kdrive:storage-changed'))
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Failed to sync Google Drive')
     } finally {
@@ -510,7 +510,7 @@ export function AllFilesPage() {
     setDeleteOpen(false)
     clearSelection()
     await loadFiles()
-    window.dispatchEvent(new Event('9drive:storage-changed'))
+    window.dispatchEvent(new Event('kdrive:storage-changed'))
   }
 
   async function shareFile() {
@@ -583,7 +583,7 @@ export function AllFilesPage() {
       setInviteEmail('')
       setInviteRole('viewer')
       setInviteMessage('Invite saved. Member will appear in Shared.')
-      window.dispatchEvent(new Event('9drive:invites-changed'))
+      window.dispatchEvent(new Event('kdrive:invites-changed'))
     } catch (error) {
       setInviteMessage(error instanceof Error ? error.message : 'Failed to send invite')
     } finally {
@@ -638,8 +638,8 @@ export function AllFilesPage() {
     function handleUploadCompleted() {
       loadAll().catch(() => undefined)
     }
-    window.addEventListener('9drive:upload-completed', handleUploadCompleted)
-    return () => window.removeEventListener('9drive:upload-completed', handleUploadCompleted)
+    window.addEventListener('kdrive:upload-completed', handleUploadCompleted)
+    return () => window.removeEventListener('kdrive:upload-completed', handleUploadCompleted)
   }, [activeFolderId])
 
   useEffect(() => {

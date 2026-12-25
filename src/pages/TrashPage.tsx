@@ -77,7 +77,7 @@ export function TrashPage() {
         ? `Restored ${restoredIds.size} file(s). ${result.failed.length} could not be restored.`
         : `Successfully restored ${restoredIds.size} file(s).`)
       setMessageType(result.failed.length > 0 ? 'error' : 'success')
-      window.dispatchEvent(new Event('9drive:storage-changed'))
+      window.dispatchEvent(new Event('kdrive:storage-changed'))
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Failed to restore files')
       setMessageType('error')
@@ -104,7 +104,7 @@ export function TrashPage() {
       })
       setMessage(`Permanently deleted ${ids.length} file(s).`)
       setMessageType('success')
-      window.dispatchEvent(new Event('9drive:storage-changed'))
+      window.dispatchEvent(new Event('kdrive:storage-changed'))
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Failed to permanently delete files')
       setMessageType('error')
