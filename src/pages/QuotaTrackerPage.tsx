@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle, Cloud, Database, Filter, Gauge, Link2, RefreshCw } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { CheckCircle, Cloud, Database, Filter, FolderOpen, Gauge, Link2, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { PageHeader } from '@/components/drive/PageHeader'
@@ -216,11 +217,16 @@ export function QuotaTrackerPage() {
           return (
             <Card key={account.id} className="overflow-hidden p-5">
               <div className="flex items-start justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white"><ProviderIcon provider={account.provider} /></div>
-                  <div><h2 className="font-extrabold">{providerLabel(account.provider)}</h2><p className="text-sm text-slate-500">{account.email}</p></div>
+                <Link to={`/all-files?accountId=${account.id}`} className="flex min-w-0 items-center gap-3 group">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white"><ProviderIcon provider={account.provider} /></div>
+                  <div className="min-w-0"><h2 className="font-extrabold group-hover:text-blue-500 transition-colors">{providerLabel(account.provider)}</h2><p className="truncate text-sm text-slate-500">{account.email}</p></div>
+                </Link>
+                <div className="flex shrink-0 gap-2">
+                  <Link to={`/all-files?accountId=${account.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 px-2.5 text-xs font-semibold hover:border-blue-500/40 dark:border-slate-800">
+                    <FolderOpen className="h-3.5 w-3.5" />Files
+                  </Link>
+                  <Button variant="outline" size="icon" onClick={() => sync(account.id)} disabled={syncingAccountId === account.id}><RefreshCw className={syncingAccountId === account.id ? 'h-5 w-5 animate-spin' : 'h-5 w-5'} /></Button>
                 </div>
-                <div className="flex gap-2"><Button variant="outline" size="icon" onClick={() => sync(account.id)} disabled={syncingAccountId === account.id}><RefreshCw className={syncingAccountId === account.id ? 'h-5 w-5 animate-spin' : 'h-5 w-5'} /></Button></div>
               </div>
               <div className="mt-6">
                 <div className="mb-2 flex items-center justify-between text-sm">

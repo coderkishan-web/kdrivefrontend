@@ -137,6 +137,7 @@ export function AllFilesPage() {
   const [connectedAccounts, setConnectedAccounts] = useState<ConnectedAccount[]>([])
   const [selectedTargetAccountId, setSelectedTargetAccountId] = useState('')
   const [storageSummary, setStorageSummary] = useState<{ totalBytes: string; usedBytes: string; availableBytes: string; accounts: { id: string }[] } | null>(null)
+  const accountIdFilter = searchParams.get('accountId') ?? ''
 
   function changeFolderSize(scale: FolderSizeScale) {
     setFolderSizeScale(scale)
@@ -206,7 +207,7 @@ export function AllFilesPage() {
   useEffect(() => {
     loadAll().catch((error) => setMessage(error instanceof Error ? error.message : 'Failed to load files'))
     setSelectedFileIds(new Set())
-  }, [activeFolderId, searchQuery])
+  }, [activeFolderId, searchQuery, accountIdFilter])
 
   useEffect(() => {
     async function loadStorageInfo() {
@@ -763,6 +764,15 @@ export function AllFilesPage() {
           </div>
         </div>
       </div>
+      {accountIdFilter ? (() => {
+        const filteredAccount = connectedAccounts.find((a) => a.id === accountIdFilter)
+        return (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-500/20 bg-blue-500/10 px-3 py-2 text-xs font-semibold text-blue-600 dark:text-blue-400">
+            <span>Showing files from: <b>{filteredAccount?.displayName || filteredAccount?.email || 'Selected Drive'}</b></span>
+            <Link to="/all-files" className="underline hover:no-underline">Show all Drives</Link>
+          </div>
+        )
+      })() : null}
       {message ? <p className="mt-3 rounded-xl bg-blue-50 p-3 text-sm text-blue-700">{message}</p> : null}
       {!activeFolder && (recentFolders.length > 0 ? <FolderGrid items={recentFolders} mobileTwoColumns sizeScale={folderSizeScale} onFolderMenu={openFolderMenu} onFolderOpen={openFolder} onDropItem={handleDropItem} /> : <p className="mt-4 rounded-xl bg-slate-50 p-5 text-sm text-slate-500">No folders yet. Click New Folder to organize uploads.</p>)}
       {!activeFolder && moreFolders.length > 0 ? <>
