@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent, type FormEvent, type MouseEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Archive, CheckCircle, ClipboardPaste, Download, FolderInput, FolderPlus, HardDrive, LayoutGrid, List, RefreshCw, Star, Trash2, Upload, X } from 'lucide-react'
+import { Archive, CheckCircle, ClipboardPaste, Cloud, Download, FolderInput, FolderPlus, HardDrive, LayoutGrid, List, RefreshCw, Star, Trash2, Upload, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { DummyModal } from '@/components/drive/DummyModal'
@@ -138,6 +138,14 @@ export function AllFilesPage() {
   const [selectedTargetAccountId, setSelectedTargetAccountId] = useState('')
   const [storageSummary, setStorageSummary] = useState<{ totalBytes: string; usedBytes: string; availableBytes: string; accounts: { id: string }[] } | null>(null)
   const accountIdFilter = searchParams.get('accountId') ?? ''
+
+  function selectDriveTab(accountId: string) {
+    const next = new URLSearchParams(searchParams)
+    next.delete('folderId')
+    if (accountId) next.set('accountId', accountId)
+    else next.delete('accountId')
+    setSearchParams(next)
+  }
 
   function changeFolderSize(scale: FolderSizeScale) {
     setFolderSizeScale(scale)
@@ -698,7 +706,63 @@ export function AllFilesPage() {
     <>
       <div onContextMenu={openEmptyContextMenu} className="min-h-[620px] w-full min-w-0">
       <PageHeader
-        title={activeFolder ? <span className="block min-w-0 truncate"><button className="text-blue-600 hover:underline" onClick={closeFolder}>All Files</button>{folderBreadcrumbs.map((folder, index) => <span key={folder.id}><span className="text-slate-400"> / </span>{index === folderBreadcrumbs.length - 1 ? <span>{folder.name}</span> : <button className="text-blue-600 hover:underline" onClick={() => folder.id && openFolderById(folder.id)}>{folder.name}</button>}</span>)}</span> : 'All Files'}
+        title={
+          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-4">
+            <span className="shrink-0">
+              {activeFolder ? (
+                <span className="block min-w-0 truncate">
+                  <button className="text-blue-600 hover:underline" onClick={closeFolder}>All Files</button>
+                  {folderBreadcrumbs.map((folder, index) => (
+                    <span key={folder.id}>
+                      <span className="text-slate-400"> / </span>
+                      {index === folderBreadcrumbs.length - 1 ? <span>{folder.name}</span> : <button className="text-blue-600 hover:underline" onClick={() => folder.id && openFolderById(folder.id)}>{folder.name}</button>}
+                    </span>
+                  ))}
+                </span>
+              ) : 'All Files'}
+            </span>
+            {connectedAccounts.length > 0 ? (
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0" role="tablist" aria-label="Connected drives">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!accountIdFilter}
+                  onClick={() => selectDriveTab('')}
+                  className={[
+                    'inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer',
+                    !accountIdFilter
+                      ? 'border-blue-600 bg-blue-600 text-white shadow-sm'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-blue-500/40 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300',
+                  ].join(' ')}
+                >
+                  All Drives
+                </button>
+                {connectedAccounts.map((acc) => {
+                  const active = accountIdFilter === acc.id
+                  return (
+                    <button
+                      key={acc.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => selectDriveTab(acc.id)}
+                      className={[
+                        'inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer max-w-[200px]',
+                        active
+                          ? 'border-blue-600 bg-blue-600 text-white shadow-sm'
+                          : 'border-slate-200 bg-white text-slate-600 hover:border-blue-500/40 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300',
+                      ].join(' ')}
+                      title={acc.email}
+                    >
+                      <Cloud className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{acc.displayName || acc.email}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            ) : null}
+          </div>
+        }
         actions={
           storageSummary ? (() => {
             const total = Number(storageSummary.totalBytes || 0)
@@ -764,15 +828,6 @@ export function AllFilesPage() {
           </div>
         </div>
       </div>
-      {accountIdFilter ? (() => {
-        const filteredAccount = connectedAccounts.find((a) => a.id === accountIdFilter)
-        return (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-500/20 bg-blue-500/10 px-3 py-2 text-xs font-semibold text-blue-600 dark:text-blue-400">
-            <span>Showing files from: <b>{filteredAccount?.displayName || filteredAccount?.email || 'Selected Drive'}</b></span>
-            <Link to="/all-files" className="underline hover:no-underline">Show all Drives</Link>
-          </div>
-        )
-      })() : null}
       {message ? <p className="mt-3 rounded-xl bg-blue-50 p-3 text-sm text-blue-700">{message}</p> : null}
       {!activeFolder && (recentFolders.length > 0 ? <FolderGrid items={recentFolders} mobileTwoColumns sizeScale={folderSizeScale} onFolderMenu={openFolderMenu} onFolderOpen={openFolder} onDropItem={handleDropItem} /> : <p className="mt-4 rounded-xl bg-slate-50 p-5 text-sm text-slate-500">No folders yet. Click New Folder to organize uploads.</p>)}
       {!activeFolder && moreFolders.length > 0 ? <>
